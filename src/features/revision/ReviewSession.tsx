@@ -9,16 +9,10 @@ import { useAuth } from "../auth/RequireAuth.tsx"
 import { recordStudyDay } from "../progress/studyDay.ts"
 import { localDateISO } from "../vocabulary/session.ts"
 import type { StudyWord } from "../vocabulary/bank.ts"
+import { reviewChoices, type ChoiceSource } from "./choices.ts"
 
 const actionClass =
-  "inline-flex min-h-14 items-center justify-center rounded-xl px-4 py-3 text-lg font-semibold disabled:opacity-50"
-
-const grades: { grade: ReviewGrade; label: string }[] = [
-  { grade: "again", label: "Again" },
-  { grade: "hard", label: "Hard" },
-  { grade: "good", label: "Good" },
-  { grade: "easy", label: "Easy" },
-]
+  "inline-flex min-h-12 items-center justify-center rounded-xl bg-copper px-5 py-3 text-lg font-semibold text-copper-ink disabled:opacity-50"
 
 export type ReviewItem = StudyWord & {
   intervalDays: number
@@ -40,27 +34,32 @@ function displaySpanish(word: StudyWord): string {
 
 export function ReviewCards({
   items,
+  pool,
   onGrade,
 }: {
   items: ReviewItem[]
+  pool: readonly ChoiceSource[]
   onGrade: (item: ReviewItem, grade: ReviewGrade) => Promise<void>
 }) {
   const [queue, setQueue] = useState(items)
-  const [revealed, setRevealed] = useState(false)
+  const [choice, setChoice] = useState<string | null>(null)
+  const [checked, setChecked] = useState<boolean | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [finished, setFinished] = useState<ReviewItem[]>([])
   const current = queue[0] ?? null
+  const options = current ? reviewChoices(current, pool) : []
 
-  async function choose(grade: ReviewGrade) {
-    if (!current || saving) return
+  async function continueReview() {
+    if (!current || saving || checked === null) return
     setSaving(true)
     setError(null)
     try {
-      await onGrade(current, grade)
+      await onGrade(current, checked ? "good" : "again")
       setFinished((previous) => [...previous, current])
       setQueue((previous) => previous.slice(1))
-      setRevealed(false)
+      setChoice(null)
+      setChecked(null)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The review was not saved.")
     } finally {
@@ -68,22 +67,10 @@ export function ReviewCards({
     }
   }
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (!current || saving) return
-      if (event.key === "ArrowDown" && !revealed) {
-        event.preventDefault()
-        setRevealed(true)
-      }
-      const grade = grades[Number(event.key) - 1]
-      if (revealed && grade) {
-        event.preventDefault()
-        void choose(grade.grade)
-      }
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  })
+  function check() {
+    if (!current || checked !== null || choice === null) return
+    setChecked(choice === current.english)
+  }
 
   if (!current) {
     return (
@@ -97,7 +84,7 @@ export function ReviewCards({
             </li>
           ))}
         </ul>
-        <Link className={`${actionClass} mt-8 border border-line text-cream`} to="/">
+        <Link className="mt-8 inline-flex min-h-12 items-center justify-center rounded-xl border border-line px-5 py-3 text-lg font-semibold text-cream" to="/">
           Progress
         </Link>
       </>
@@ -125,35 +112,42 @@ export function ReviewCards({
             <Volume2 aria-hidden="true" className="size-5" />
           </button>
         </div>
-        {revealed ? (
-          <div className="card-reveal mt-8 text-left">
-            <p className="text-2xl text-cream">{current.english}</p>
-            <p className="mt-4 text-lg text-cream">{current.exampleSpanish}</p>
-            <p className="mt-1 text-lg text-muted">{current.exampleEnglish}</p>
-            {current.spainNote ? <p className="mt-4 text-muted">{current.spainNote}</p> : null}
-          </div>
-        ) : (
-          <button type="button" className={`${actionClass} mt-8 border border-line text-cream`} onClick={() => setRevealed(true)}>
-            Show meaning
+        <p className="mt-6 text-lg text-muted">What does it mean?</p>
+        <div className="mt-4 grid gap-3 text-left">
+          {options.map((option) => {
+            const selected = choice === option
+            const revealed = checked !== null
+            const right = option === current.english
+            const tone = revealed && right ? "border-correct text-correct" : revealed && selected ? "border-danger text-danger" : selected ? "border-copper bg-raised text-cream" : "border-line bg-card text-cream"
+            return (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={selected}
+                disabled={revealed}
+                className={`min-h-12 rounded-xl border px-4 py-3 text-left text-lg ${tone}`}
+                onClick={() => setChoice(option)}
+              >
+                {option}
+              </button>
+            )
+          })}
+        </div>
+        {checked === null ? (
+          <button type="button" className={`${actionClass} mt-4`} disabled={choice === null} onClick={check}>
+            Check
           </button>
+        ) : (
+          <div className="card-reveal mt-6 text-left">
+            <p className={checked ? "text-lg font-semibold text-correct" : "text-lg font-semibold text-danger"}>
+              {checked ? "That's the correct answer" : "That's not the correct answer"}
+            </p>
+            <button type="button" className={`${actionClass} mt-4`} disabled={saving} onClick={() => void continueReview()}>
+              Continue
+            </button>
+          </div>
         )}
       </div>
-      {revealed ? (
-        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {grades.map((item) => (
-            <button
-              key={item.grade}
-              type="button"
-              className={item.grade === "good" ? `${actionClass} bg-copper text-copper-ink` : `${actionClass} border border-line text-cream`}
-              disabled={saving}
-              onClick={() => void choose(item.grade)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      <p className="mt-4 text-sm text-muted">Down shows the meaning. Then 1 is Again, 2 is Hard, 3 is Good, and 4 is Easy.</p>
       {error ? (
         <p className="mt-4 text-lg text-danger" role="alert">
           {error}
@@ -165,9 +159,10 @@ export function ReviewCards({
 
 export function ReviewPage() {
   const auth = useAuth()
-  const [state, setState] = useState<{ status: "loading" | "empty" | "ready" | "unconfigured" | "error"; items: ReviewItem[]; message: string; today: string }>({
+  const [state, setState] = useState<{ status: "loading" | "empty" | "ready" | "unconfigured" | "error"; items: ReviewItem[]; pool: ChoiceSource[]; message: string; today: string }>({
     status: "loading",
     items: [],
+    pool: [],
     message: "",
     today: "",
   })
@@ -192,9 +187,16 @@ export function ReviewPage() {
       const failure = words.error ?? progress.error
       if (failure) {
         const sentence = failure.message.endsWith(".") ? failure.message : `${failure.message}.`
-        setState({ status: "error", items: [], message: sentence, today })
+        setState({ status: "error", items: [], pool: [], message: sentence, today })
         return
       }
+      const pool: ChoiceSource[] = (words.data ?? []).map((word) => ({
+        id: word.id,
+        english: word.english,
+        categoryId: word.category_id,
+        partOfSpeech: word.part_of_speech,
+        level: word.level,
+      }))
       const byId = new Map((words.data ?? []).map((word) => [word.id, word]))
       const items = (progress.data ?? [])
         .filter((row) => row.next_review_on <= today)
@@ -221,7 +223,7 @@ export function ReviewPage() {
             },
           ]
         })
-      setState({ status: items.length === 0 ? "empty" : "ready", items, message: "", today })
+      setState({ status: items.length === 0 ? "empty" : "ready", items, pool, message: "", today })
     })
     return () => {
       active = false
@@ -283,5 +285,5 @@ export function ReviewPage() {
       </>
     )
   }
-  return <ReviewCards items={state.items} onGrade={onGrade} />
+  return <ReviewCards items={state.items} pool={state.pool} onGrade={onGrade} />
 }

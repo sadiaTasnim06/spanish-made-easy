@@ -108,9 +108,9 @@ A topic finishes at 80 percent, rounded up. Twelve exercises need 10 correct. Tr
 
 ## Revision, exams, and progress
 
-Run [supabase/migrations/0005_revision_and_exams.sql](supabase/migrations/0005_revision_and_exams.sql) in the SQL editor after the vocabulary migration. It lets a review store Again, Hard, Good, or Easy, records the days you answer a vocabulary card, and keeps every exam attempt.
+Run [supabase/migrations/0005_revision_and_exams.sql](supabase/migrations/0005_revision_and_exams.sql) in the SQL editor after the vocabulary migration. It stores each review result, records the days you answer a vocabulary card, and keeps every exam attempt.
 
-Revision is the words whose next review date is today or earlier. Again comes back tomorrow. Hard comes back sooner than Good. Easy comes back later than Good. A word counts as known only after a successful review sets an interval of at least 7 days. The first "I know this" does not do that.
+Revision is a test of the words whose next review date is today or earlier. You choose the English from five close meanings. A correct answer moves the word on. A wrong answer comes back tomorrow. A word counts as known only after a correct review sets an interval of at least 7 days. The first "I know this" on a new vocabulary card does not do that.
 
 An exam is 15 questions drawn from the seeded bank: A1, A2, or mixed. A retake adds a new attempt. The A2 exam stays closed until A2 words are in the bank.
 
