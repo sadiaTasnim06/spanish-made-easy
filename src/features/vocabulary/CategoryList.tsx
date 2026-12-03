@@ -38,13 +38,13 @@ export function CategoryList({
     <>
       <PageHeading
         title="Vocabulary"
-        lede="New words for everyday Spanish from Spain. The daily target limits this session."
+        lede="New words for everyday Spanish from Spain. You can keep studying after the daily target."
       />
       <Link className={`${cardClass} mt-8 border-copper`} to="/vocabulary/today">
         <span className="block text-lg font-semibold text-cream">Today's words</span>
         <span className="mt-1 block text-muted">
           {remaining === 0
-            ? `All ${target} vocabulary slots for today are used.`
+            ? "Today's goal is done. You can still study more words."
             : `${remaining} of ${target} new words left today.`}
         </span>
       </Link>

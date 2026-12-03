@@ -3,12 +3,7 @@ import { PageHeading } from "../../components/ui/PageHeading.tsx"
 import { getSupabase } from "../../lib/supabase/client.ts"
 import { RequireAuth, useAuth } from "./RequireAuth.tsx"
 import { StudyPreferences } from "./StudyPreferences.tsx"
-import { targetError, type OnboardingLevel } from "./username.ts"
-
-function parseWholeTarget(value: string): number | null {
-  if (!/^\d+$/.test(value.trim())) return null
-  return Number(value.trim())
-}
+import { parseWholeTarget, targetError, type OnboardingLevel } from "./username.ts"
 
 export function OnboardingPage() {
   return (
@@ -38,7 +33,7 @@ function OnboardingForm() {
     }
     const target = parseWholeTarget(targetText)
     if (target === null || targetError(target)) {
-      setFormError("Choose a whole number from 5 to 50.")
+      setFormError(targetError(target ?? 0) ?? "Choose a whole number from 5 to 100.")
       return
     }
     const supabase = getSupabase()

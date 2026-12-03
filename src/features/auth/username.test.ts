@@ -98,9 +98,11 @@ describe("username accounts", () => {
     ).toBe(true)
   })
 
-  it("accepts only whole daily targets from 5 to 50", () => {
-    expect(targetError(4)).toMatch(/5 to 50/)
-    expect(targetError(10.5)).toMatch(/5 to 50/)
+  it("accepts only whole daily targets from 5 to 100", () => {
+    expect(targetError(4)).toMatch(/5 to 100/)
+    expect(targetError(10.5)).toMatch(/5 to 100/)
     expect(targetError(50)).toBeNull()
+    expect(targetError(100)).toBeNull()
+    expect(targetError(101)).toMatch(/5 to 100/)
   })
 })

@@ -2,7 +2,7 @@ export const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/
 export const AUTH_EMAIL_DOMAIN = "users.spanishmadeeasy.invalid"
 export const MIN_PASSWORD_LENGTH = 8
 export const MIN_TARGET = 5
-export const MAX_TARGET = 50
+export const MAX_TARGET = 100
 export const PRESET_TARGETS = [5, 10, 20, 30] as const
 export const ONBOARDING_LEVELS = ["A1", "A2"] as const
 
@@ -46,9 +46,14 @@ export function isProfileComplete(profile: Profile): boolean {
 
 export function targetError(value: number): string | null {
   if (!Number.isInteger(value) || value < MIN_TARGET || value > MAX_TARGET) {
-    return "Choose a whole number from 5 to 50."
+    return `Choose a whole number from ${MIN_TARGET} to ${MAX_TARGET}.`
   }
   return null
+}
+
+export function parseWholeTarget(value: string): number | null {
+  if (!/^\d+$/.test(value.trim())) return null
+  return Number(value.trim())
 }
 
 export function interpretSignUp(input: {

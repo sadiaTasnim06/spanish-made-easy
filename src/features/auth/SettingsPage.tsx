@@ -3,15 +3,10 @@ import { PageHeading } from "../../components/ui/PageHeading.tsx"
 import { getSupabase } from "../../lib/supabase/client.ts"
 import { RequireAuth, useAuth } from "./RequireAuth.tsx"
 import { StudyPreferences } from "./StudyPreferences.tsx"
-import { passwordError, targetError, type OnboardingLevel } from "./username.ts"
+import { parseWholeTarget, passwordError, targetError, type OnboardingLevel } from "./username.ts"
 
 const inputClass =
-  "mt-2 w-full rounded-xl border border-line bg-ink px-4 py-3 text-lg text-cream"
-
-function parseWholeTarget(value: string): number | null {
-  if (!/^\d+$/.test(value.trim())) return null
-  return Number(value.trim())
-}
+  "mt-2 block w-full rounded-xl border border-line bg-ink px-4 py-3 text-lg text-cream"
 
 export function SettingsPage() {
   return (
@@ -48,7 +43,7 @@ function SettingsForm() {
     }
     const target = parseWholeTarget(targetText)
     if (target === null || targetError(target)) {
-      setPreferenceError("Choose a whole number from 5 to 50.")
+      setPreferenceError(targetError(target ?? 0) ?? "Choose a whole number from 5 to 100.")
       setPreferenceSaved(false)
       return
     }

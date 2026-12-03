@@ -16,6 +16,10 @@ export type StudyWord = {
   sortOrder: number
 }
 
+export function displaySpanish(word: Pick<StudyWord, "article" | "spanish">): string {
+  return word.article ? `${word.article} ${word.spanish}` : word.spanish
+}
+
 export type StudyCategory = {
   id: string
   label: string

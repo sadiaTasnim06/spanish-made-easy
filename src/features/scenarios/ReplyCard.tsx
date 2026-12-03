@@ -1,5 +1,6 @@
 import { Volume2 } from "lucide-react"
 import { useEffect, useState } from "react"
+import { speak } from "../../lib/speak.ts"
 import { answersMatch } from "../sentence-builder/validate.ts"
 
 export type ReplyTurn = {
@@ -16,16 +17,6 @@ export type ReplyTurn = {
 
 const actionClass = "inline-flex min-h-12 items-center justify-center rounded-xl px-5 py-3 font-semibold"
 const tileClass = "rounded-lg border border-line bg-raised px-3 py-2 text-lg"
-
-function speak(text: string) {
-  if (!("speechSynthesis" in window)) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = "es-ES"
-  const voice = window.speechSynthesis.getVoices().find((item) => item.lang.toLowerCase().startsWith("es-es"))
-  if (voice) utterance.voice = voice
-  window.speechSynthesis.speak(utterance)
-}
 
 export function ReplyCard({
   turn,

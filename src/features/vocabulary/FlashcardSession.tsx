@@ -3,10 +3,11 @@ import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
 import { EmptyState } from "../../components/ui/EmptyState.tsx"
 import { PageHeading } from "../../components/ui/PageHeading.tsx"
-import { useAuth } from "../auth/RequireAuth.tsx"
+import { speak } from "../../lib/speak.ts"
 import { getSupabase } from "../../lib/supabase/client.ts"
+import { useAuth } from "../auth/RequireAuth.tsx"
 import { recordStudyDay } from "../progress/studyDay.ts"
-import { loadBank, type BankResult, type StudyWord } from "./bank.ts"
+import { displaySpanish, loadBank, type BankResult, type StudyWord } from "./bank.ts"
 import {
   answerCard,
   localDateISO,
@@ -22,18 +23,6 @@ import {
 
 const actionClass =
   "inline-flex min-h-14 items-center justify-center rounded-xl px-5 py-3 text-lg font-semibold disabled:opacity-50"
-
-function displaySpanish(word: StudyWord): string {
-  return word.article ? `${word.article} ${word.spanish}` : word.spanish
-}
-
-function speak(text: string) {
-  if (!("speechSynthesis" in window)) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = "es-ES"
-  window.speechSynthesis.speak(utterance)
-}
 
 export function FlashcardSession({
   title,
@@ -272,7 +261,9 @@ export function VocabularySessionPage() {
       : result.words
           .filter((word) => word.categoryId === categoryId)
           .sort((a, b) => a.sortOrder - b.sortOrder)
-  const selected = selectNewWords(pool, introduced, remaining)
+  const freshInPool = pool.filter((word) => !introduced.has(word.id)).length
+  const limit = categoryId === "today" ? (remaining > 0 ? remaining : target) : freshInPool
+  const selected = selectNewWords(pool, introduced, limit)
   const title = categoryId === "today" ? "Today's words" : (category?.label ?? "Vocabulary")
 
   if (!category && categoryId !== "today") {
@@ -280,16 +271,6 @@ export function VocabularySessionPage() {
       <>
         <PageHeading title="Category not found" lede="That category is not in the word bank." />
         <EmptyState>Go back to Vocabulary and choose a category from the list.</EmptyState>
-      </>
-    )
-  }
-  if (remaining === 0) {
-    return (
-      <>
-        <PageHeading title={title} lede="Today's vocabulary session is full." />
-        <EmptyState>
-          {`You have already introduced ${target} words today. New words start again on the next local day.`}
-        </EmptyState>
       </>
     )
   }

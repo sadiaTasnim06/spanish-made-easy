@@ -1,4 +1,4 @@
-import { ONBOARDING_LEVELS, PRESET_TARGETS, type OnboardingLevel } from "./username.ts"
+import { MAX_TARGET, MIN_TARGET, ONBOARDING_LEVELS, PRESET_TARGETS, type OnboardingLevel } from "./username.ts"
 
 const choiceClass = (selected: boolean) =>
   [
@@ -47,7 +47,7 @@ export function StudyPreferences({
       <div>
         <p className="text-lg text-cream">Daily words</p>
         <p className="mt-1 text-muted">
-          This number is the vocabulary session. Reviews fill it first.
+          This number is Today's words. You can keep studying after it.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {PRESET_TARGETS.map((preset) => (
@@ -63,13 +63,13 @@ export function StudyPreferences({
           ))}
         </div>
         <label className="mt-4 block text-cream" htmlFor="daily-target">
-          Custom target
+          <span className="block">Custom target</span>
           <input
             id="daily-target"
             inputMode="numeric"
-            className="mt-2 w-full max-w-xs rounded-xl border border-line bg-ink px-4 py-3 text-lg text-cream"
-            value={PRESET_TARGETS.some((preset) => String(preset) === targetText) ? "" : targetText}
-            placeholder="5 to 50"
+            className="mt-2 block w-full max-w-xs rounded-xl border border-line bg-ink px-4 py-3 text-lg text-cream"
+            value={targetText}
+            placeholder={`${MIN_TARGET} to ${MAX_TARGET}`}
             onChange={(event) => onTargetText(event.target.value)}
           />
         </label>

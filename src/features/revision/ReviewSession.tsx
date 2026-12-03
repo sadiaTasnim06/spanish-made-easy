@@ -4,11 +4,12 @@ import { Link } from "react-router"
 import { scheduleReview, shiftDate, type ReviewGrade } from "../../algorithms/spaced-repetition/schedule.ts"
 import { EmptyState } from "../../components/ui/EmptyState.tsx"
 import { PageHeading } from "../../components/ui/PageHeading.tsx"
+import { speak } from "../../lib/speak.ts"
 import { getSupabase } from "../../lib/supabase/client.ts"
 import { useAuth } from "../auth/RequireAuth.tsx"
 import { recordStudyDay } from "../progress/studyDay.ts"
+import { displaySpanish, type StudyWord } from "../vocabulary/bank.ts"
 import { localDateISO } from "../vocabulary/session.ts"
-import type { StudyWord } from "../vocabulary/bank.ts"
 import { reviewChoices, type ChoiceSource } from "./choices.ts"
 
 const actionClass =
@@ -18,18 +19,6 @@ export type ReviewItem = StudyWord & {
   intervalDays: number
   ease: number
   repetitions: number
-}
-
-function speak(text: string) {
-  if (!("speechSynthesis" in window)) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = "es-ES"
-  window.speechSynthesis.speak(utterance)
-}
-
-function displaySpanish(word: StudyWord): string {
-  return word.article ? `${word.article} ${word.spanish}` : word.spanish
 }
 
 export function ReviewCards({

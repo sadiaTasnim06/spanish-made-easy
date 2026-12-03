@@ -60,7 +60,3 @@ export function shiftDate(iso: string, days: number): string {
   const nextDay = String(date.getDate()).padStart(2, "0")
   return `${date.getFullYear()}-${nextMonth}-${nextDay}`
 }
-
-export function answerReview(queue: readonly string[]): string[] {
-  return queue.slice(1)
-}

@@ -55,7 +55,6 @@ export type SceneResult =
       scene: SceneSummary
       replies: SceneReplyRow[]
       progress: SceneProgress | null
-      siblingFinished: boolean
       words: Gloss[]
       introducedIds: string[]
       introducedToday: number
@@ -114,7 +113,7 @@ export async function loadScene(
   today: string,
 ): Promise<SceneResult> {
   if (!supabase) return { status: "unconfigured" }
-  const [situation, scene, replies, progress, sibling, words, introduced] = await Promise.all([
+  const [situation, scene, replies, progress, words, introduced] = await Promise.all([
     supabase.from("situations").select("id, title, aim, spain_note, sort_order").eq("id", situationId).maybeSingle(),
     supabase.from("scenes").select("id, situation_id, title, sort_order").eq("id", sceneId).maybeSingle(),
     supabase
@@ -128,7 +127,6 @@ export async function loadScene(
       .eq("user_id", userId)
       .eq("scene_id", sceneId)
       .maybeSingle(),
-    supabase.from("user_scene_progress").select("scene_id, finished").eq("user_id", userId),
     supabase.from("words").select("id, spanish, english"),
     supabase.from("user_word_progress").select("word_id, introduced_on").eq("user_id", userId),
   ])
@@ -167,7 +165,6 @@ export async function loadScene(
     },
     replies: replyRows,
     progress: progress.error || !progress.data ? null : sceneProgressRows([progress.data])[0] ?? null,
-    siblingFinished: (sibling.data ?? []).some((row) => row.scene_id !== sceneId && row.finished && row.scene_id.startsWith(`${situationId}-`)),
     words: (words.error ? [] : (words.data ?? [])).filter((word) => needed.has(word.id)),
     introducedIds: (introduced.error ? [] : (introduced.data ?? [])).map((row) => row.word_id),
     introducedToday: (introduced.error ? [] : (introduced.data ?? [])).filter((row) => row.introduced_on === today).length,

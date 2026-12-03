@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { answerReview, isKnown, scheduleReview, shiftDate, type Memory } from "./schedule.ts"
+import { isKnown, scheduleReview, shiftDate, type Memory } from "./schedule.ts"
 
 const introduced: Memory = { intervalDays: 1, ease: 2.5, repetitions: 1 }
 
@@ -34,8 +34,7 @@ describe("spaced repetition", () => {
     expect(isKnown(1, "know")).toBe(false)
   })
 
-  it("does not repeat a reviewed word in the same session", () => {
-    expect(answerReview(["cafe", "leche"])).toEqual(["leche"])
+  it("shifts a date by a number of days", () => {
     expect(shiftDate("2026-11-16", 1)).toBe("2026-11-17")
     expect(shiftDate("2026-01-31", 1)).toBe("2026-02-01")
   })

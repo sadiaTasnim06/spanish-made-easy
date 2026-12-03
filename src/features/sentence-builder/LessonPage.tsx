@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
 import { EmptyState } from "../../components/ui/EmptyState.tsx"
 import { PageHeading } from "../../components/ui/PageHeading.tsx"
+import { speak } from "../../lib/speak.ts"
 import { getSupabase } from "../../lib/supabase/client.ts"
 import { useAuth } from "../auth/RequireAuth.tsx"
 import { ExerciseCard } from "./ExerciseCard.tsx"
@@ -21,14 +22,6 @@ const cardClass =
   "block rounded-2xl border border-line bg-card px-5 py-4 text-left transition-colors hover:bg-raised"
 const actionClass =
   "inline-flex min-h-12 items-center justify-center rounded-xl bg-copper px-5 py-3 font-semibold text-copper-ink"
-
-function speak(text: string) {
-  if (!("speechSynthesis" in window)) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = "es-ES"
-  window.speechSynthesis.speak(utterance)
-}
 
 function progressFor(progress: TopicProgress[], topicId: string): TopicProgress | undefined {
   return progress.find((row) => row.topicId === topicId)
