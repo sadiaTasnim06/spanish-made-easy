@@ -104,7 +104,7 @@ Sentence Builder reads lessons from the same project.
 
 If the grammar tables are already loaded, run [supabase/migrations/0004_exercise_translation.sql](supabase/migrations/0004_exercise_translation.sql) as well, then `npm run seed` again. Check then shows the English of the listed sentence.
 
-A topic finishes at 80 percent, rounded up. Twelve exercises need 10 correct. Try again replaces the stored score. A later topic names the earlier one to study first, and the lesson still opens. Grammar does not use the daily vocabulary target. The checker accepts the answers listed for that exercise, including a listed Latin American variant, and it keeps accents. It does not claim to judge every possible Spanish sentence.
+A topic finishes at 80 percent, rounded up. Twelve exercises need 10 correct. Try again replaces the stored score. A later topic names the earlier one to study first, and the lesson still opens. Grammar does not use the daily vocabulary target. The checker accepts the answers for that exercise, including a Latin American variant. A missing accent still counts, so dias is accepted for días. One wrong letter in a longer word still counts, so puedo is accepted for puede. Two wrong letters, a different word, or a missing word does not. Short words have to be exact. The letter ñ is still required. It does not claim to judge every possible Spanish sentence.
 
 ## Revision, exams, and progress
 

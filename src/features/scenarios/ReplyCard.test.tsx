@@ -18,12 +18,13 @@ describe("typed reply", () => {
   it("accepts a listed reply and keeps the hint from marking it wrong", () => {
     const answers: boolean[] = []
     render(<ReplyCard turn={turn} position="1 of 8" onAdvance={(correct) => answers.push(correct)} />)
-    expect(screen.getByText("hola")).toBeInTheDocument()
+    expect(screen.queryByText("hola")).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Show the words" }))
     expect(screen.getByText("días")).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText("Your reply"), { target: { value: "Hola, buenos días." } })
+    fireEvent.change(screen.getByLabelText("Your reply"), { target: { value: "hola, buenos dias" } })
     fireEvent.click(screen.getByRole("button", { name: "Check" }))
-    expect(screen.getByText("That's a listed reply.")).toBeInTheDocument()
+    expect(screen.getByText("That's the correct answer")).toHaveClass("text-correct")
+    expect(screen.getByText("hola")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Continue" }))
     expect(answers).toEqual([true])
   })

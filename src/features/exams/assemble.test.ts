@@ -25,9 +25,9 @@ const comer = word({
 })
 
 describe("exam questions", () => {
-  it("keeps accents and accepts a listed article with the noun", () => {
+  it("accepts a missing accent and a listed article with the noun", () => {
     expect(gradeAnswer("coffee", ["coffee"])).toBe(true)
-    expect(gradeAnswer("cafe", ["café"])).toBe(false)
+    expect(gradeAnswer("cafe", ["café"])).toBe(true)
     expect(gradeAnswer("el café", ["café", "el café"])).toBe(true)
   })
 

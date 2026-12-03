@@ -6,12 +6,23 @@ describe("sentence answers", () => {
   it("folds case and ignores surrounding punctuation", () => {
     expect(answersMatch("QUIERO un café.", ["Quiero un café"])).toBe(true)
     expect(answersMatch("¿Dónde está?", ["Dónde está"])).toBe(true)
-    expect(normalizeAnswer("  ¿Dónde   está? ")).toBe("dónde está")
+    expect(normalizeAnswer("  ¿Dónde   está? ")).toBe("donde esta")
   })
 
-  it("keeps accents meaningful", () => {
-    expect(answersMatch("Quiero un cafe", ["Quiero un café"])).toBe(false)
-    expect(answersMatch("Donde está", ["Dónde está"])).toBe(false)
+  it("accepts a missing accent and still treats ñ as a different letter", () => {
+    expect(answersMatch("Quiero un cafe", ["Quiero un café"])).toBe(true)
+    expect(answersMatch("hola, buenos dias", ["Hola, buenos días."])).toBe(true)
+    expect(answersMatch("ano", ["año"])).toBe(false)
+    expect(answersMatch("espanol", ["español"])).toBe(false)
+  })
+
+  it("accepts one wrong letter in a longer word and rejects a different word", () => {
+    expect(answersMatch("no entiendo. puedo repetir?", ["No entiendo. ¿Puede repetir?"])).toBe(true)
+    expect(answersMatch("no entiendo. peude repetir?", ["No entiendo. ¿Puede repetir?"])).toBe(true)
+    expect(answersMatch("no entiendo. puedo comer?", ["No entiendo. ¿Puede repetir?"])).toBe(false)
+    expect(answersMatch("no entiendo repetir", ["No entiendo. ¿Puede repetir?"])).toBe(false)
+    expect(answersMatch("la casa", ["el casa"])).toBe(false)
+    expect(answersMatch("hora", ["hola"])).toBe(false)
   })
 
   it("accepts any listed answer and rejects a sentence that was not listed", () => {

@@ -42,7 +42,7 @@ export function ExerciseCard({
         {exercise.prompt}
       </h2>
       <p className="mt-3 max-w-prose text-muted">
-        This checks the answers listed for this exercise. It does not judge every possible Spanish sentence.
+        This checks the answer for this exercise. A missing accent still counts, and one wrong letter in a longer word still counts. A different word does not. The letter ñ is still required.
       </p>
       {exercise.kind === "understand" ? (
         <div className="mt-6 grid gap-3">

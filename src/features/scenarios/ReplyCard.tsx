@@ -1,6 +1,6 @@
 import { Volume2 } from "lucide-react"
 import { useEffect, useState } from "react"
-import { answersMatch, normalizeAnswer } from "../sentence-builder/validate.ts"
+import { answersMatch } from "../sentence-builder/validate.ts"
 
 export type ReplyTurn = {
   speaker: string
@@ -42,6 +42,10 @@ export function ReplyCard({
   const [showTiles, setShowTiles] = useState(false)
   const [verdict, setVerdict] = useState<{ correct: boolean } | null>(null)
   const spain = turn.acceptedAnswers[0] ?? ""
+  const notes = [
+    ...turn.preview,
+    ...(turn.unknown && !turn.preview.some((word) => word.spanish === turn.unknown?.spanish) ? [turn.unknown] : []),
+  ]
 
   useEffect(() => {
     speak(turn.line)
@@ -55,22 +59,10 @@ export function ReplyCard({
     onChecked?.(correct)
   }
 
-  const variant = verdict?.correct === true && normalizeAnswer(answer) !== normalizeAnswer(spain)
-
   return (
     <article className="rounded-2xl border border-line bg-card p-5">
       <p className="text-sm text-muted">{position}</p>
       {turn.grammarNote ? <p className="mt-4 text-lg">{turn.grammarNote}</p> : null}
-      {turn.preview.length > 0 ? (
-        <ul className="mt-4 grid gap-2">
-          {turn.preview.map((word) => (
-            <li key={word.spanish} className="text-lg">
-              <span className="font-semibold">{word.spanish}</span>
-              <span className="text-muted"> · {word.english}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
       <div className="mt-5 flex items-start justify-between gap-3">
         <p className="text-2xl font-semibold">
           <span className="text-muted">{turn.speaker}: </span>
@@ -103,7 +95,7 @@ export function ReplyCard({
             className="mt-2 w-full rounded-xl border border-line bg-raised px-4 py-3 text-lg"
             autoComplete="off"
           />
-          {showTiles ? (
+          {showTiles && !verdict ? (
             <ul className="mt-3 flex flex-wrap gap-2">
               {turn.tokens.map((token) => (
                 <li key={token} className={tileClass}>
@@ -113,17 +105,24 @@ export function ReplyCard({
             </ul>
           ) : null}
           {verdict ? (
-            <div className="mt-4">
-              <p className="text-lg font-semibold">{verdict.correct ? "That's a listed reply." : "Not a listed reply."}</p>
-              <p className="mt-2 text-xl">{spain}</p>
-              <p className="mt-1 text-lg text-muted">{turn.prompt}</p>
-              {variant ? <p className="mt-2 text-lg">In Spain: {spain}</p> : null}
-              {turn.unknown ? (
-                <p className="mt-2 text-lg">
-                  {turn.unknown.spanish} means {turn.unknown.english}.
+            <div className="mt-5 grid gap-4">
+              <div>
+                <p className={verdict.correct ? "text-lg font-semibold text-correct" : "text-lg font-semibold text-danger"}>
+                  {verdict.correct ? "That's the correct answer" : "That's not the correct answer"}
                 </p>
+                <p className="mt-2 text-xl">{spain}</p>
+              </div>
+              {notes.length > 0 ? (
+                <ul className="grid gap-1 border-t border-line pt-4 text-muted">
+                  {notes.map((word) => (
+                    <li key={word.spanish}>
+                      <span className="font-semibold text-cream">{word.spanish}</span>
+                      <span> · {word.english}</span>
+                    </li>
+                  ))}
+                </ul>
               ) : null}
-              <button type="button" className={`${actionClass} mt-4 bg-copper text-copper-ink`} onClick={() => onAdvance(verdict.correct)}>
+              <button type="button" className={`${actionClass} bg-copper text-copper-ink`} onClick={() => onAdvance(verdict.correct)}>
                 Continue
               </button>
             </div>
