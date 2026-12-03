@@ -72,8 +72,8 @@ export function ExerciseCard({
         </button>
       ) : (
         <div className="card-reveal mt-6 max-w-prose rounded-2xl border border-line bg-card px-5 py-4">
-          <p className={result ? "text-lg font-semibold text-cream" : "text-lg font-semibold text-danger"}>
-            {result ? "That's one of the listed answers." : "That is not one of the listed answers."}
+          <p className={result ? "text-lg font-semibold text-correct" : "text-lg font-semibold text-danger"}>
+            {result ? "That's the correct answer" : "That's not the correct answer"}
           </p>
           {variant ? <p className="mt-2 text-cream">In Spain: {spain}</p> : null}
           {result === false ? <p className="mt-2 text-lg text-cream">{spain}</p> : null}
