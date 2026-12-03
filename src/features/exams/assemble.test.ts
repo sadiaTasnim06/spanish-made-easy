@@ -36,8 +36,19 @@ describe("exam questions", () => {
     expect(buildQuestion(cafe, "article", pool).accepted).toEqual(["el"])
     expect(buildQuestion(comer, "verb", pool).choices).toContain("comer")
     expect(buildQuestion(casa, "blank", pool).detail).toBe("La ____ es grande.")
+    const welcome = word({
+      id: "de-nada",
+      spanish: "de nada",
+      english: "you're welcome",
+      partOfSpeech: "phrase",
+      article: null,
+      exampleSpanish: "De nada.",
+      exampleEnglish: "You're welcome.",
+    })
+    expect(buildQuestion(welcome, "blank", [...pool, welcome]).kind).toBe("choice")
+    expect(buildQuestion(welcome, "blank", [...pool, welcome]).detail).toBeNull()
     expect(buildQuestion(cafe, "en-es", pool).accepted).toContain("café")
-    expect(buildQuestion(cafe, "choice", pool).choices?.[0]).toBe("coffee")
+    expect(buildQuestion(cafe, "choice", pool).choices).toContain("coffee")
   })
 
   it("draws 15 different words and refuses a set that is too small", () => {

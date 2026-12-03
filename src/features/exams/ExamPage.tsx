@@ -198,7 +198,7 @@ export function ExamPage() {
         <p className="mt-4 text-lg text-cream">Accuracy: {correct} of 15.</p>
         {saveNote ? <p className="mt-2 text-muted">{saveNote}</p> : null}
         {misses.length === 0 ? (
-          <p className="mt-6 text-lg text-cream">Every question matched a listed answer.</p>
+          <p className="mt-6 text-lg text-cream">Every answer was correct.</p>
         ) : (
           <ul className="mt-6 grid gap-3">
             {misses.map((miss) => (
@@ -232,7 +232,15 @@ export function ExamPage() {
                 type="button"
                 aria-pressed={choice === option}
                 disabled={checked !== null}
-                className={`min-h-12 rounded-xl border px-4 py-3 text-left text-lg ${choice === option ? "border-copper bg-raised text-cream" : "border-line bg-card text-cream"}`}
+                className={`min-h-12 rounded-xl border px-4 py-3 text-left text-lg ${
+                  checked !== null && question.accepted.includes(option)
+                    ? "border-correct text-correct"
+                    : checked !== null && choice === option
+                      ? "border-danger text-danger"
+                      : choice === option
+                        ? "border-copper bg-raised text-cream"
+                        : "border-line bg-card text-cream"
+                }`}
                 onClick={() => setChoice(option)}
               >
                 {option}
@@ -266,8 +274,8 @@ export function ExamPage() {
           </button>
         ) : checked === null ? null : (
           <div className="card-reveal mt-6 rounded-2xl border border-line bg-card px-5 py-4">
-            <p className={checked ? "text-lg font-semibold text-cream" : "text-lg font-semibold text-danger"}>
-              {checked ? "That's a listed answer." : "That is not a listed answer."}
+            <p className={checked ? "text-lg font-semibold text-correct" : "text-lg font-semibold text-danger"}>
+              {checked ? "That's the correct answer" : "That's not the correct answer"}
             </p>
             <p className="mt-2 text-muted">{question.explanation}</p>
             <button type="button" className={`${actionClass} mt-4`} onClick={() => advance(checked)}>
