@@ -74,4 +74,56 @@ describe("progress figures", () => {
     expect(board.situationsFinished).toBe(1)
     expect(board.situationsTotal).toBe(2)
   })
+
+  it("points at the next reply that fits today, after due reviews", () => {
+    const scene = {
+      situationId: "ordering-a-drink",
+      situationTitle: "Ordering a drink",
+      situationSort: 2,
+      sceneId: "ordering-a-drink-a",
+      sceneSort: 0,
+      finished: false,
+      replyIndex: 0,
+      replies: [{ newWordIds: ["food-and-drink-cafe"] }],
+    }
+    const open = buildBoard({
+      words: [word("food-and-drink-cafe")],
+      progress: [],
+      studyDays: [],
+      topics: [],
+      exams: [],
+      situations: [{ finished: false }],
+      scenes: [scene],
+      today: "2026-11-16",
+      dailyTarget: 10,
+    })
+    expect(open.action).toEqual({ href: "/real-life-spanish/ordering-a-drink/ordering-a-drink-a", label: "Reply in Ordering a drink" })
+    expect(open.sceneNote).toBe("Ordering a drink: 0 of 1")
+
+    const due = buildBoard({
+      words: [word("food-and-drink-cafe")],
+      progress: [row({ wordId: "food-and-drink-cafe", nextReviewOn: "2026-11-16" })],
+      studyDays: [],
+      topics: [],
+      exams: [],
+      situations: [{ finished: false }],
+      scenes: [scene],
+      today: "2026-11-16",
+      dailyTarget: 10,
+    })
+    expect(due.action.href).toBe("/revision")
+
+    const waiting = buildBoard({
+      words: [word("food-and-drink-cafe")],
+      progress: [],
+      studyDays: [],
+      topics: [{ id: "noun-gender", title: "Noun gender", sortOrder: 1, finished: false }],
+      exams: [],
+      situations: [{ finished: false }],
+      scenes: [{ ...scene, replies: [{ newWordIds: ["food-and-drink-cafe", "food-and-drink-zumo"] }] }],
+      today: "2026-11-16",
+      dailyTarget: 0,
+    })
+    expect(waiting.action.href).toBe("/sentence-builder/noun-gender")
+  })
 })

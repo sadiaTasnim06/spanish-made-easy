@@ -102,6 +102,14 @@ export function App({ initialAuth }: { initialAuth?: AuthState } = {}) {
               }
             />
             <Route
+              path="/real-life-spanish/:situationId/:sceneId"
+              element={
+                <RequireAuth allow="ready">
+                  <SituationRoute />
+                </RequireAuth>
+              }
+            />
+            <Route
               path="/real-life-spanish/:situationId"
               element={
                 <RequireAuth allow="ready">

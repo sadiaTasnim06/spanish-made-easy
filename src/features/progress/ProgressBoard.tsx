@@ -54,6 +54,7 @@ export function ProgressView({ figures }: { figures: BoardFigures }) {
           </p>
           <p className="mt-4 text-cream">Introduced: {figures.introduced}</p>
           <Bar label="Situations finished" value={figures.situationsFinished} total={figures.situationsTotal} />
+          {figures.sceneNote ? <p className="mt-2 text-sm text-muted">{figures.sceneNote}</p> : null}
           {figures.situationsTotal === 0 ? (
             <p className="mt-2 text-sm text-muted">Situations are not loaded yet.</p>
           ) : null}
@@ -123,9 +124,12 @@ export function ProgressBoard() {
       supabase.from("grammar_topics").select("id, title, sort_order"),
       supabase.from("user_grammar_progress").select("topic_id, finished").eq("user_id", userId),
       supabase.from("quiz_attempts").select("id, exam_set, correct_count, total_count, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(5),
-      supabase.from("situations").select("id"),
+      supabase.from("situations").select("id, title, sort_order"),
       supabase.from("user_situation_progress").select("situation_id, finished").eq("user_id", userId),
-    ]).then(([words, progress, days, topics, grammar, exams, situations, situationProgress]) => {
+      supabase.from("scenes").select("id, situation_id, title, sort_order"),
+      supabase.from("scene_replies").select("scene_id, new_word_ids, sort_order"),
+      supabase.from("user_scene_progress").select("scene_id, reply_index, finished").eq("user_id", userId),
+    ]).then(([words, progress, days, topics, grammar, exams, situations, situationProgress, scenes, sceneReplies, sceneProgress]) => {
       if (!active) return
       const today = localDateISO(new Date())
       if (words.error || progress.error) {
@@ -162,6 +166,16 @@ export function ProgressBoard() {
         nextReviewOn: row.next_review_on,
         intervalDays: row.interval_days,
       }))
+      const situationMeta = new Map((situations.error ? [] : (situations.data ?? [])).map((situation) => [situation.id, situation]))
+      const sceneState = new Map((sceneProgress.error ? [] : (sceneProgress.data ?? [])).map((row) => [row.scene_id, row]))
+      const repliesByScene = new Map<string, { sortOrder: number; newWordIds: string[] }[]>()
+      if (!sceneReplies.error) {
+        for (const reply of sceneReplies.data ?? []) {
+          const list = repliesByScene.get(reply.scene_id) ?? []
+          list.push({ sortOrder: reply.sort_order, newWordIds: reply.new_word_ids ?? [] })
+          repliesByScene.set(reply.scene_id, list)
+        }
+      }
       const figures = buildBoard({
         words: wordRows,
         progress: progressRows,
@@ -175,6 +189,23 @@ export function ProgressBoard() {
                 ? false
                 : (situationProgress.data ?? []).some((row) => row.situation_id === situation.id && row.finished),
             })),
+        scenes: scenes.error
+          ? []
+          : (scenes.data ?? []).map((scene) => {
+              const situation = situationMeta.get(scene.situation_id)
+              const saved = sceneState.get(scene.id)
+              const replies = (repliesByScene.get(scene.id) ?? []).sort((left, right) => left.sortOrder - right.sortOrder)
+              return {
+                situationId: scene.situation_id,
+                situationTitle: situation?.title ?? scene.title,
+                situationSort: situation?.sort_order ?? scene.sort_order,
+                sceneId: scene.id,
+                sceneSort: scene.sort_order,
+                finished: saved?.finished ?? false,
+                replyIndex: saved?.reply_index ?? 0,
+                replies: replies.map((reply) => ({ newWordIds: reply.newWordIds })),
+              }
+            }),
         today,
         dailyTarget: auth.profile?.daily_learning_target ?? 10,
       })

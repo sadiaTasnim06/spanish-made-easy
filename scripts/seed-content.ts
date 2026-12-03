@@ -191,29 +191,32 @@ const phraseRows = orderedSituations.flatMap((situation) =>
     sort_order: phrase.sortOrder,
   })),
 )
-const turnRows = orderedSituations.flatMap((situation) =>
-  situation.turns.map((turn) => ({
-    id: `${situation.id}-turn-${turn.sortOrder}`,
+const sceneRows = orderedSituations.flatMap((situation) =>
+  situation.scenes.map((scene) => ({
+    id: scene.id,
     situation_id: situation.id,
-    speaker: turn.speaker,
-    spanish: turn.spanish,
-    english: turn.english,
-    sort_order: turn.sortOrder,
+    title: scene.title,
+    sort_order: scene.sortOrder,
   })),
 )
-const situationExerciseRows = orderedSituations.flatMap((situation) =>
-  situation.exercises.map((exercise) => ({
-    id: exercise.id,
-    situation_id: situation.id,
-    kind: exercise.kind,
-    prompt: exercise.prompt,
-    choices: exercise.choices ?? null,
-    tokens: exercise.tokens ?? null,
-    accepted_answers: exercise.acceptedAnswers,
-    translation: exercise.translation,
-    explanation: exercise.explanation,
-    sort_order: exercise.sortOrder,
-  })),
+const replyRows = orderedSituations.flatMap((situation) =>
+  situation.scenes.flatMap((scene) =>
+    scene.replies.map((reply) => ({
+      id: reply.id,
+      scene_id: scene.id,
+      speaker: reply.speaker,
+      line: reply.line,
+      line_english: reply.lineEnglish,
+      prompt: reply.prompt,
+      accepted_answers: reply.acceptedAnswers,
+      tokens: reply.tokens,
+      new_word_ids: reply.newWordIds,
+      repair: reply.repair,
+      unknown_word_id: reply.unknownWordId,
+      grammar_note: reply.grammarNote,
+      sort_order: reply.sortOrder,
+    })),
+  ),
 )
 
 for (let start = 0; start < phraseRows.length; start += 200) {
@@ -223,15 +226,15 @@ for (let start = 0; start < phraseRows.length; start += 200) {
     process.exit(1)
   }
 }
-for (let start = 0; start < turnRows.length; start += 200) {
-  const { error } = await supabase.from("situation_turns").upsert(turnRows.slice(start, start + 200), { onConflict: "id" })
+for (let start = 0; start < sceneRows.length; start += 200) {
+  const { error } = await supabase.from("scenes").upsert(sceneRows.slice(start, start + 200), { onConflict: "id" })
   if (error) {
     console.error(seedFailure(error.message))
     process.exit(1)
   }
 }
-for (let start = 0; start < situationExerciseRows.length; start += 200) {
-  const { error } = await supabase.from("situation_exercises").upsert(situationExerciseRows.slice(start, start + 200), { onConflict: "id" })
+for (let start = 0; start < replyRows.length; start += 200) {
+  const { error } = await supabase.from("scene_replies").upsert(replyRows.slice(start, start + 200), { onConflict: "id" })
   if (error) {
     console.error(seedFailure(error.message))
     process.exit(1)
@@ -245,6 +248,9 @@ console.log(
 
 function seedFailure(message: string): string {
   const sentence = message.endsWith(".") ? message : `${message}.`
+  if (/scene/i.test(message) && /schema cache|could not find the table|does not exist/i.test(message)) {
+    return `${sentence} Run supabase/migrations/0007_scenes.sql in the SQL editor, then npm run seed.`
+  }
   if (/situation/i.test(message) && /schema cache|could not find the table|does not exist/i.test(message)) {
     return `${sentence} Run supabase/migrations/0006_scenarios.sql in the SQL editor, then npm run seed.`
   }

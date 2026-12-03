@@ -538,6 +538,16 @@
       "exampleSpanish": "Soy aficionado al fútbol.",
       "exampleEnglish": "I'm a football fan.",
       "article": "el"
+    },
+    {
+      "id": "free-time-terraza",
+      "spanish": "terraza",
+      "english": "terrace",
+      "partOfSpeech": "noun",
+      "level": "A2",
+      "article": "la",
+      "exampleSpanish": "La terraza está fuera.",
+      "exampleEnglish": "The terrace is outside."
     }
   ]
 }

@@ -47,6 +47,18 @@ export type BoardFigures = {
   nextTopic: { id: string; title: string } | null
   exams: BoardExam[]
   action: BoardAction
+  sceneNote: string | null
+}
+
+export type BoardScene = {
+  situationId: string
+  situationTitle: string
+  situationSort: number
+  sceneId: string
+  sceneSort: number
+  finished: boolean
+  replyIndex: number
+  replies: readonly { newWordIds: readonly string[] }[]
 }
 
 export function streakLength(days: readonly string[], today: string): number {
@@ -72,6 +84,7 @@ export function buildBoard(input: {
   topics: readonly BoardTopic[]
   exams: readonly BoardExam[]
   situations: readonly { finished: boolean }[]
+  scenes?: readonly BoardScene[]
   today: string
   dailyTarget: number
 }): BoardFigures {
@@ -96,7 +109,9 @@ export function buildBoard(input: {
   const nextTopic = orderedTopics.find((topic) => !topic.finished) ?? null
   const streak = streakLength(input.studyDays, input.today)
   const slotsLeft = slotsRemaining(input.dailyTarget, introducedToday)
-  const action = recommend(dueRows.length, slotsLeft, introduced, nextTopic)
+  const introducedIds = new Set(input.progress.map((row) => row.wordId))
+  const reply = fittingReply(input.scenes ?? [], introducedIds, slotsLeft)
+  const action = recommend(dueRows.length, slotsLeft, introduced, nextTopic, reply)
 
   return {
     a1Known,
@@ -119,7 +134,42 @@ export function buildBoard(input: {
     nextTopic: nextTopic ? { id: nextTopic.id, title: nextTopic.title } : null,
     exams: [...input.exams],
     action,
+    sceneNote: openSceneNote(input.scenes ?? []),
   }
+}
+
+export function fittingReply(
+  scenes: readonly BoardScene[],
+  introduced: ReadonlySet<string>,
+  slotsLeft: number,
+): BoardAction | null {
+  const ordered = [...scenes].sort((left, right) => left.situationSort - right.situationSort || left.sceneSort - right.sceneSort)
+  for (const scene of ordered) {
+    if (scene.finished) continue
+    const reply = scene.replies[scene.replyIndex]
+    if (!reply) continue
+    const needed = reply.newWordIds.filter((wordId) => !introduced.has(wordId)).length
+    if (needed <= slotsLeft) {
+      return {
+        href: `/real-life-spanish/${scene.situationId}/${scene.sceneId}`,
+        label: scene.replyIndex > 0 ? `Continue ${scene.situationTitle}` : `Reply in ${scene.situationTitle}`,
+      }
+    }
+  }
+  return null
+}
+
+function openSceneNote(scenes: readonly BoardScene[]): string | null {
+  const groups = new Map<string, { title: string; sort: number; done: number; total: number }>()
+  for (const scene of scenes) {
+    const group = groups.get(scene.situationId) ?? { title: scene.situationTitle, sort: scene.situationSort, done: 0, total: 0 }
+    group.total += 1
+    if (scene.finished) group.done += 1
+    groups.set(scene.situationId, group)
+  }
+  const open = [...groups.values()].sort((left, right) => left.sort - right.sort).find((group) => group.done < group.total)
+  if (!open || open.total === 0) return null
+  return `${open.title}: ${open.done} of ${open.total}`
 }
 
 function recommend(
@@ -127,8 +177,10 @@ function recommend(
   slotsLeft: number,
   introduced: number,
   nextTopic: BoardTopic | null,
+  reply: BoardAction | null,
 ): BoardAction {
   if (due > 0) return { href: "/revision", label: due === 1 ? "Review 1 due word" : `Review ${due} due words` }
+  if (reply) return reply
   if (slotsLeft > 0 && introduced === 0) return { href: "/vocabulary/today", label: "Learn your first words" }
   if (slotsLeft > 0) return { href: "/vocabulary/today", label: "Learn today's words" }
   if (nextTopic) return { href: `/sentence-builder/${nextTopic.id}`, label: `Study ${nextTopic.title}` }

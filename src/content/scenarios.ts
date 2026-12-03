@@ -6,8 +6,6 @@ import { normalizeAnswer } from "../features/sentence-builder/validate.ts"
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const SPAIN_FORMS = ["ordenador", "móvil", "coger", "vosotros"] as const
 
-export type SituationKind = "comprehension" | "construct"
-
 export type SituationPhrase = {
   wordId: string
   spanish: string
@@ -15,24 +13,26 @@ export type SituationPhrase = {
   sortOrder: number
 }
 
-export type SituationTurn = {
+export type SceneReply = {
+  id: string
   speaker: string
-  spanish: string
-  english: string
+  line: string
+  lineEnglish: string
+  prompt: string
+  acceptedAnswers: string[]
+  tokens: string[]
+  newWordIds: string[]
+  repair: boolean
+  unknownWordId: string | null
+  grammarNote: string | null
   sortOrder: number
 }
 
-export type SituationExercise = {
+export type SituationScene = {
   id: string
-  situationId: string
-  kind: SituationKind
-  prompt: string
-  choices?: string[]
-  tokens?: string[]
-  acceptedAnswers: string[]
-  translation: string
-  explanation: string
+  title: string
   sortOrder: number
+  replies: SceneReply[]
 }
 
 export type Situation = {
@@ -42,8 +42,7 @@ export type Situation = {
   spainNote: string | null
   sortOrder: number
   phrases: SituationPhrase[]
-  turns: SituationTurn[]
-  exercises: SituationExercise[]
+  scenes: SituationScene[]
 }
 
 function problem(path: string, message: string): string {
@@ -54,15 +53,9 @@ function trimmed(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "" && value === value.trim()
 }
 
-function textOf(situation: Situation): string {
-  return [...situation.phrases.map((phrase) => phrase.spanish), ...situation.turns.map((turn) => turn.spanish)]
-    .join("\n")
-    .toLocaleLowerCase("es")
-}
-
 export function readScenarios(contentRoot: string): Situation[] {
   return readJsonValues(join(contentRoot, "scenarios")).map((value, index) => {
-    const record = value as Partial<Situation> & { phrases?: unknown[]; turns?: unknown[]; exercises?: unknown[] }
+    const record = value as Partial<Situation> & { phrases?: unknown[]; scenes?: unknown[] }
     const id = typeof record.id === "string" ? record.id : `scenario-${index}`
     return {
       id,
@@ -79,28 +72,30 @@ export function readScenarios(contentRoot: string): Situation[] {
           sortOrder: phraseIndex,
         }
       }),
-      turns: (record.turns ?? []).map((turn, turnIndex) => {
-        const row = turn as Partial<SituationTurn>
+      scenes: (record.scenes ?? []).map((scene, sceneIndex) => {
+        const row = scene as Partial<SituationScene> & { replies?: unknown[] }
+        const sceneId = row.id ?? `${id}-scene-${sceneIndex}`
         return {
-          speaker: row.speaker ?? "",
-          spanish: row.spanish ?? "",
-          english: row.english ?? "",
-          sortOrder: turnIndex,
-        }
-      }),
-      exercises: (record.exercises ?? []).map((exercise, exerciseIndex) => {
-        const row = exercise as Partial<SituationExercise>
-        return {
-          id: row.id ?? "",
-          situationId: id,
-          kind: row.kind ?? "comprehension",
-          prompt: row.prompt ?? "",
-          choices: row.choices,
-          tokens: row.tokens,
-          acceptedAnswers: row.acceptedAnswers ?? [],
-          translation: row.translation ?? "",
-          explanation: row.explanation ?? "",
-          sortOrder: exerciseIndex,
+          id: sceneId,
+          title: row.title ?? "",
+          sortOrder: sceneIndex,
+          replies: (row.replies ?? []).map((reply, replyIndex) => {
+            const item = reply as Partial<SceneReply>
+            return {
+              id: item.id ?? `${sceneId}-reply-${replyIndex}`,
+              speaker: item.speaker ?? "",
+              line: item.line ?? "",
+              lineEnglish: item.lineEnglish ?? "",
+              prompt: item.prompt ?? "",
+              acceptedAnswers: item.acceptedAnswers ?? [],
+              tokens: item.tokens ?? [],
+              newWordIds: item.newWordIds ?? [],
+              repair: item.repair ?? false,
+              unknownWordId: item.unknownWordId ?? null,
+              grammarNote: item.grammarNote ?? null,
+              sortOrder: replyIndex,
+            }
+          }),
         }
       }),
     }
@@ -115,7 +110,8 @@ export function validateScenarios(
   if (situations.length !== 12) problems.push(`Expected 12 situations, found ${situations.length}.`)
   const ids = new Set<string>()
   const orders = new Set<number>()
-  const exerciseIds = new Set<string>()
+  const sceneIds = new Set<string>()
+  const replyIds = new Set<string>()
   for (const situation of situations) {
     const path = situation.id || "(missing id)"
     if (!SLUG.test(situation.id)) problems.push(problem(path, "The id must be a lowercase slug."))
@@ -131,8 +127,11 @@ export function validateScenarios(
       problems.push(problem(path, "The Spain note must be trimmed text or null."))
     }
     if (situation.phrases.length < 4) problems.push(problem(path, "A situation needs at least 4 phrases from the bank."))
-    if (situation.turns.length < 6) problems.push(problem(path, "A situation needs at least 6 dialogue turns."))
-    const spoken = textOf(situation)
+    if (situation.scenes.length !== 2) problems.push(problem(path, "A situation needs two scenes."))
+    const spoken = [
+      ...situation.phrases.map((phrase) => phrase.spanish),
+      ...situation.scenes.flatMap((scene) => scene.replies.map((reply) => `${reply.line} ${reply.acceptedAnswers.join(" ")}`)),
+    ].join("\n").toLocaleLowerCase("es")
     for (const form of SPAIN_FORMS) {
       if (spoken.includes(form.toLocaleLowerCase("es")) && !situation.spainNote) {
         problems.push(problem(path, `A Spain note is required because the dialogue uses ${form}.`))
@@ -147,59 +146,56 @@ export function validateScenarios(
         problems.push(problem(path, `${phrase.wordId} does not match the bank English.`))
       }
     }
-    for (const turn of situation.turns) {
-      if (!trimmed(turn.speaker) || !trimmed(turn.spanish) || !trimmed(turn.english)) {
-        problems.push(problem(path, "Every turn needs a speaker, Spanish, and English."))
+    situation.scenes.forEach((scene, sceneIndex) => {
+      const where = scene.id || path
+      if (!SLUG.test(scene.id)) problems.push(problem(where, "The scene id must be a lowercase slug."))
+      if (sceneIds.has(scene.id)) problems.push(problem(where, "Duplicate scene id."))
+      sceneIds.add(scene.id)
+      if (!trimmed(scene.title)) problems.push(problem(where, "The scene title must be trimmed text."))
+      if (sceneIndex === 0 && scene.sortOrder !== 0) problems.push(problem(where, "The first scene is scene A."))
+      if (scene.replies.length < 8) problems.push(problem(where, "A scene needs at least 8 replies."))
+      const repairs = scene.replies.filter((reply) => reply.repair)
+      if (repairs.length < 2) problems.push(problem(where, "A scene needs at least 2 repair replies."))
+      for (const reply of scene.replies) {
+        const replyWhere = reply.id || where
+        if (!SLUG.test(reply.id)) problems.push(problem(replyWhere, "The reply id must be a lowercase slug."))
+        if (replyIds.has(reply.id)) problems.push(problem(replyWhere, "Duplicate reply id."))
+        replyIds.add(reply.id)
+        if (!trimmed(reply.speaker) || !trimmed(reply.line) || !trimmed(reply.lineEnglish) || !trimmed(reply.prompt)) {
+          problems.push(problem(replyWhere, "A reply needs a speaker, a line, its English, and a prompt."))
+        }
+        if (reply.acceptedAnswers.length < 1 || !trimmed(reply.acceptedAnswers[0] ?? "")) {
+          problems.push(problem(replyWhere, "A reply needs a Spain answer first."))
+        }
+        if (reply.tokens.length < 1) problems.push(problem(replyWhere, "A reply needs word tiles."))
+        for (const answer of reply.acceptedAnswers) {
+          if (!builtFromTokens(answer, reply.tokens)) problems.push(problem(replyWhere, "An accepted reply cannot be built from the tiles."))
+        }
+        for (const wordId of reply.newWordIds) {
+          if (!words.has(wordId)) problems.push(problem(replyWhere, `Unknown word ${wordId}.`))
+        }
+        if (reply.repair && !reply.unknownWordId) problems.push(problem(replyWhere, "A repair reply names the unknown word."))
+        if (reply.unknownWordId && !words.has(reply.unknownWordId)) {
+          problems.push(problem(replyWhere, "The unknown word must be in the bank."))
+        }
+        if (reply.grammarNote !== null && !trimmed(reply.grammarNote)) {
+          problems.push(problem(replyWhere, "The grammar note must be trimmed text or null."))
+        }
       }
-    }
-    const kinds = { comprehension: 0, construct: 0 }
-    for (const exercise of situation.exercises) {
-      const where = exercise.id || path
-      if (!SLUG.test(exercise.id)) problems.push(problem(where, "The exercise id must be a lowercase slug."))
-      if (exerciseIds.has(exercise.id)) problems.push(problem(where, "Duplicate exercise id."))
-      exerciseIds.add(exercise.id)
-      if (exercise.situationId !== situation.id) problems.push(problem(where, "The exercise is on the wrong situation."))
-      if (!trimmed(exercise.prompt) || !trimmed(exercise.translation) || !trimmed(exercise.explanation)) {
-        problems.push(problem(where, "Prompt, translation, and explanation must be trimmed text."))
-      }
-      if (exercise.acceptedAnswers.length === 0) problems.push(problem(where, "An exercise needs an accepted answer."))
-      if (exercise.kind === "comprehension") {
-        kinds.comprehension += 1
-        const choices = exercise.choices ?? []
-        const seen = new Set<string>()
-        for (const choice of choices) {
-          const key = normalizeAnswer(choice)
-          if (!key || seen.has(key)) problems.push(problem(where, "Choices must be unique."))
-          seen.add(key)
-        }
-        if (choices.length < 2) problems.push(problem(where, "A comprehension question needs at least two choices."))
-        const accepted = normalizeAnswer(exercise.acceptedAnswers[0] ?? "")
-        if (!choices.some((choice) => normalizeAnswer(choice) === accepted)) {
-          problems.push(problem(where, "The accepted answer must be one of the choices."))
-        }
-        const spoken = situation.turns.map((turn) => normalizeAnswer(turn.spanish))
-        if (accepted.split(" ").length < 2 || !spoken.some((line) => line.includes(accepted))) {
-          problems.push(problem(where, "The comprehension answer must be a Spanish line from the dialogue."))
-        }
-      } else if (exercise.kind === "construct") {
-        kinds.construct += 1
-        const tokens = exercise.tokens ?? []
-        if (tokens.length < 2) problems.push(problem(where, "A construction exercise needs tokens."))
-        for (const answer of exercise.acceptedAnswers) {
-          if (!builtFromTokens(answer, tokens)) problems.push(problem(where, "The answer cannot be built from the tokens."))
-        }
-      } else {
-        problems.push(problem(where, "Kind must be comprehension or construct."))
-      }
-    }
-    if (kinds.comprehension < 3) problems.push(problem(path, "A situation needs at least 3 comprehension exercises."))
-    if (kinds.construct < 3) problems.push(problem(path, "A situation needs at least 3 construction exercises."))
+    })
   }
-  const corpus = situations.map((situation) => textOf(situation)).join("\n")
+  const corpus = situations
+    .flatMap((situation) => situation.scenes.flatMap((scene) => scene.replies.map((reply) => `${reply.line} ${reply.acceptedAnswers[0] ?? ""}`)))
+    .join("\n")
+    .toLocaleLowerCase("es")
   for (const form of SPAIN_FORMS) {
-    if (!corpus.includes(form.toLocaleLowerCase("es"))) {
-      problems.push(`One situation must use the Spain form ${form}.`)
-    }
+    if (!corpus.includes(form.toLocaleLowerCase("es"))) problems.push(`One situation must use the Spain form ${form}.`)
   }
+  const repairAnswers = new Set(
+    situations.flatMap((situation) =>
+      situation.scenes.flatMap((scene) => scene.replies.filter((reply) => reply.repair).map((reply) => normalizeAnswer(reply.acceptedAnswers[0] ?? ""))),
+    ),
+  )
+  if (repairAnswers.size !== 1) problems.push("Repair replies reuse one Spain line.")
   return problems
 }

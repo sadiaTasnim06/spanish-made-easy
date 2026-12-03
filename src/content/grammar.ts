@@ -99,7 +99,7 @@ export function validateGrammar(bundle: GrammarBundle, wordIds: ReadonlySet<stri
   if (!Array.isArray(bundle.patterns)) problems.push("grammar: patterns must be a list.")
   if (!Array.isArray(bundle.exercises)) problems.push("grammar: exercises must be a list.")
 
-  if (topics.length !== 20) problems.push(`grammar: expected 20 topics, found ${topics.length}.`)
+  if (topics.length < 20) problems.push(`grammar: expected at least 20 topics, found ${topics.length}.`)
   if (patterns.length < 40 || patterns.length > 60) {
     problems.push(`grammar: expected 40 to 60 sentence patterns, found ${patterns.length}.`)
   }

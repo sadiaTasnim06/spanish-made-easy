@@ -1,6 +1,6 @@
 # Spanish Made Easy
 
-A web app for learning everyday Spanish from Spain. Accounts use a username and password. The word bank, flashcards, sentence practice, revision, exams, and real-life situations are not built yet. After sign-in, those pages still say so.
+A web app for learning everyday Spanish from Spain. After you sign in, Progress shows your next step. Vocabulary, Sentence Builder, Revision, Exams, and Real-Life Spanish are in the app. Real-Life Spanish is a set of conversations: you hear the other person's line and type your reply.
 
 ## How to run
 
@@ -118,11 +118,11 @@ Progress is the home page. It shows your own counts, including zeroes before you
 
 ## Real-life Spanish
 
-Run [supabase/migrations/0006_scenarios.sql](supabase/migrations/0006_scenarios.sql) in the SQL editor, then `npm run seed` from `spanish-made-easy/`. The same command updates the words, the lessons, and the twelve situations.
+Run [supabase/migrations/0006_scenarios.sql](supabase/migrations/0006_scenarios.sql) and then [supabase/migrations/0007_scenes.sql](supabase/migrations/0007_scenes.sql) in the SQL editor. Then run `npm run seed` from `spanish-made-easy/`. The same command updates the words, the lessons, and the twelve situations.
 
-Each situation has an aim, phrases from the word bank, a short dialogue, and comprehension and construction exercises. Five correct answers out of six finish it. Try again replaces the stored score. A situation does not use the daily vocabulary target. Where the dialogue uses ordenador, móvil, coger, vosotros, zumo, or piso, the page says what Spain calls that thing.
+Each situation has two scenes. You hear the other person's last line and type your reply. A scene finishes at 7 correct replies out of 8. The situation counts on Progress only when both scenes are finished. A retry replaces that scene's score. New words in a reply use today's vocabulary slots. A reply that needs more new words than you have left waits until tomorrow.
 
-Progress counts a situation only after it is finished. Before the SQL is applied, the course card says the situations are not loaded yet.
+Where a scene uses ordenador, móvil, coger, vosotros, zumo, or piso, the page says what Spain calls that thing. Before the SQL is applied, the course card says the situations are not loaded yet.
 
 ## Hosting
 
