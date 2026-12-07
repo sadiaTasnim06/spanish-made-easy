@@ -13,7 +13,7 @@ function Harness({ initial }: { initial: string }) {
 describe("custom daily target", () => {
   it("keeps 50 when 5 is also a preset", () => {
     render(<Harness initial="" />)
-    const input = screen.getByLabelText("Custom target")
+    const input = screen.getByLabelText<HTMLInputElement>("Custom target")
     fireEvent.change(input, { target: { value: "5" } })
     expect(input).toHaveValue("5")
     fireEvent.change(input, { target: { value: `${input.value}0` } })
@@ -22,7 +22,7 @@ describe("custom daily target", () => {
 
   it("keeps 100 when 10 is also a preset", () => {
     render(<Harness initial="" />)
-    const input = screen.getByLabelText("Custom target")
+    const input = screen.getByLabelText<HTMLInputElement>("Custom target")
     fireEvent.change(input, { target: { value: "10" } })
     expect(input).toHaveValue("10")
     fireEvent.change(input, { target: { value: `${input.value}0` } })
