@@ -49,6 +49,12 @@ describe("exam questions", () => {
     expect(buildQuestion(welcome, "blank", [...pool, welcome]).detail).toBeNull()
     expect(buildQuestion(cafe, "en-es", pool).accepted).toContain("café")
     expect(buildQuestion(cafe, "choice", pool).choices).toContain("coffee")
+    const para = word({ id: "para", spanish: "para", english: "for or in order to", partOfSpeech: "preposition", article: null })
+    const meanings = buildQuestion(para, "es-en", [...pool, para])
+    expect(meanings.accepted).toContain("for")
+    expect(meanings.accepted).toContain("in order to")
+    expect(gradeAnswer("for", meanings.accepted)).toBe(true)
+    expect(gradeAnswer("coffee", meanings.accepted)).toBe(false)
   })
 
   it("draws 15 different words and refuses a set that is too small", () => {

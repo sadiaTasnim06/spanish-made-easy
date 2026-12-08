@@ -52,6 +52,14 @@ function spanishOf(word: ExamWord): string {
   return word.article ? `${word.article} ${word.spanish}` : word.spanish
 }
 
+function meaningAnswers(english: string): string[] {
+  const alternatives = english
+    .split(" or ")
+    .map((part) => part.trim())
+    .filter((part) => part !== "" && part !== english)
+  return [english, ...alternatives]
+}
+
 function seedFrom(text: string): number {
   let hash = 0
   for (const char of text) hash = (Math.imul(hash, 33) + char.charCodeAt(0)) >>> 0
@@ -140,7 +148,7 @@ export function buildQuestion(word: ExamWord, kind: QuestionKind, pool: readonly
     prompt: `What does ${spanishOf(word)} mean?`,
     detail: null,
     choices: null,
-    accepted: [word.english],
+    accepted: meaningAnswers(word.english),
     explanation: `${spanishOf(word)} means ${word.english}.`,
   }
 }
